@@ -1,7 +1,7 @@
 @{
     # Module identification
     RootModule        = 'DiskCleaner.psm1'
-    ModuleVersion     = '1.1.0'
+    ModuleVersion     = '1.1.1'
     GUID              = '9be2c90f-8609-4fb7-9820-799272ec2dc0'
 
     # Author information
