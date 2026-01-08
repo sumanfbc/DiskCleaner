@@ -48,7 +48,7 @@
             LicenseUri   = 'https://opensource.org/licenses/MIT'
 
             # Project URI
-            ProjectUri   = 'https://github.com/sumandhk/DiskCleaner'
+            ProjectUri   = 'https://github.com/sumanfbc/DiskCleaner'
 
             # Icon URI (optional)
             # IconUri    = ''
