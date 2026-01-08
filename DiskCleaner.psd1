@@ -1,7 +1,7 @@
 @{
     # Module identification
     RootModule        = 'DiskCleaner.psm1'
-    ModuleVersion     = '1.0.0'
+    ModuleVersion     = '1.1.0'
     GUID              = '9be2c90f-8609-4fb7-9820-799272ec2dc0'
 
     # Author information
@@ -22,7 +22,9 @@
     FunctionsToExport = @(
         'Get-TempFileInfo',
         'Clear-TempFiles',
-        'Get-DiskUsage'
+        'Get-DiskUsage',
+        'Get-RecycleBinInfo',
+        'Clear-RecycleBin'
     )
 
     # Cmdlets, Variables, Aliases to export
@@ -39,6 +41,7 @@
                 'Disk',
                 'Cleanup',
                 'TempFiles',
+                'RecycleBin',
                 'Utility',
                 'Storage',
                 'Maintenance'
@@ -55,6 +58,10 @@
 
             # Release notes
             ReleaseNotes = @'
+## Version 1.1.0
+- NEW: Get-RecycleBinInfo - View recycle bin size and item count
+- NEW: Clear-RecycleBin - Empty the recycle bin safely
+
 ## Version 1.0.0
 - Initial release
 - Get-TempFileInfo: Analyze temporary files

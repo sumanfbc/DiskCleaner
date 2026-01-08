@@ -18,6 +18,8 @@ Install-Module -Name DiskCleaner
 - **Get-DiskUsage** - Display disk space usage with visual progress bars
 - **Get-TempFileInfo** - Analyze temporary files and show potential space savings
 - **Clear-TempFiles** - Safely remove temporary files (skips files in use)
+- **Get-RecycleBinInfo** - View recycle bin size and item count
+- **Clear-RecycleBin** - Empty the recycle bin safely
 
 ## Usage
 
@@ -68,11 +70,25 @@ Clear-TempFiles -Force
 Clear-TempFiles -IncludeBrowserCache
 ```
 
+### Recycle Bin Management
+
+```powershell
+# View recycle bin info
+Get-RecycleBinInfo
+
+# Empty recycle bin with confirmation
+Clear-RecycleBin
+
+# Empty recycle bin without confirmation
+Clear-RecycleBin -Force
+```
+
 ## Locations Cleaned
 
 - Windows Temp folder (`%TEMP%`)
 - User Temp folder (`%LOCALAPPDATA%\Temp`)
 - Thumbnail cache
+- Recycle Bin
 - Browser caches (optional):
   - Google Chrome
   - Microsoft Edge

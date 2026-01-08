@@ -231,5 +231,140 @@ function Get-DiskUsage {
     Write-Host ""
 }
 
+function Get-RecycleBinInfo {
+    <#
+    .SYNOPSIS
+        Shows recycle bin size and item count.
+
+    .DESCRIPTION
+        Analyzes the recycle bin and displays the total size and number of items
+        that can be permanently deleted to free up space.
+
+    .EXAMPLE
+        Get-RecycleBinInfo
+        Shows recycle bin statistics.
+    #>
+    [CmdletBinding()]
+    param()
+
+    $shell = New-Object -ComObject Shell.Application
+    $recycleBin = $shell.NameSpace(0xA)
+    $items = $recycleBin.Items()
+
+    $totalSize = 0
+    $itemCount = $items.Count
+
+    foreach ($item in $items) {
+        $totalSize += $recycleBin.GetDetailsOf($item, 2) -replace '[^\d]', '' -as [long]
+    }
+
+    # Alternative method using COM for accurate size
+    try {
+        $query = "SELECT * FROM Win32_LogicalDisk WHERE DriveType=3"
+        $disks = Get-CimInstance -Query $query
+        $rbSize = 0
+
+        foreach ($disk in $disks) {
+            $rbPath = "$($disk.DeviceID)\`$Recycle.Bin"
+            if (Test-Path $rbPath) {
+                $size = (Get-ChildItem -Path $rbPath -Recurse -Force -ErrorAction SilentlyContinue |
+                         Measure-Object -Property Length -Sum -ErrorAction SilentlyContinue).Sum
+                if ($size) { $rbSize += $size }
+            }
+        }
+        $totalSize = $rbSize
+    }
+    catch {
+        Write-Verbose "Could not calculate exact size"
+    }
+
+    Write-Host "`n=== Recycle Bin ===" -ForegroundColor Cyan
+    Write-Host "Items: $itemCount"
+    Write-Host "Size:  $([math]::Round($totalSize / 1MB, 2)) MB" -ForegroundColor Yellow
+    Write-Host "       ($([math]::Round($totalSize / 1GB, 2)) GB)" -ForegroundColor Yellow
+
+    return [PSCustomObject]@{
+        ItemCount = $itemCount
+        SizeBytes = $totalSize
+        SizeMB    = [math]::Round($totalSize / 1MB, 2)
+        SizeGB    = [math]::Round($totalSize / 1GB, 2)
+    }
+}
+
+function Clear-RecycleBin {
+    <#
+    .SYNOPSIS
+        Empties the Windows recycle bin.
+
+    .DESCRIPTION
+        Permanently deletes all items in the recycle bin to free up disk space.
+
+    .PARAMETER Force
+        Skip confirmation prompt.
+
+    .PARAMETER WhatIf
+        Show what would happen without actually emptying the bin.
+
+    .EXAMPLE
+        Clear-RecycleBin
+        Empties recycle bin with confirmation.
+
+    .EXAMPLE
+        Clear-RecycleBin -Force
+        Empties recycle bin without confirmation.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [switch]$Force
+    )
+
+    # Get current recycle bin info
+    $shell = New-Object -ComObject Shell.Application
+    $recycleBin = $shell.NameSpace(0xA)
+    $itemCount = $recycleBin.Items().Count
+
+    if ($itemCount -eq 0) {
+        Write-Host "`nRecycle bin is already empty." -ForegroundColor Green
+        return
+    }
+
+    Write-Host "`nRecycle bin contains $itemCount item(s)." -ForegroundColor Yellow
+
+    if (-not $Force -and -not $WhatIfPreference) {
+        $confirm = Read-Host "Permanently delete all items? (Y/N)"
+        if ($confirm -notmatch '^[Yy]') {
+            Write-Host "Operation cancelled." -ForegroundColor Yellow
+            return
+        }
+    }
+
+    if ($PSCmdlet.ShouldProcess("Recycle Bin", "Empty $itemCount items")) {
+        try {
+            Clear-RecycleBin -Force:$true -ErrorAction Stop
+        }
+        catch {
+            # Use alternative method
+            $null = (New-Object -ComObject Shell.Application).NameSpace(0xA).Items() | ForEach-Object {
+                Remove-Item $_.Path -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+
+        # Use the built-in cmdlet if available (PS 5.1+)
+        if (Get-Command Microsoft.PowerShell.Management\Clear-RecycleBin -ErrorAction SilentlyContinue) {
+            Microsoft.PowerShell.Management\Clear-RecycleBin -Force -ErrorAction SilentlyContinue
+        }
+        else {
+            # Fallback for older systems
+            $shell = New-Object -ComObject Shell.Application
+            $shell.NameSpace(0xA).Items() | ForEach-Object {
+                Remove-Item -Path $_.Path -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+
+        Write-Host "`n=== Recycle Bin Emptied ===" -ForegroundColor Green
+        Write-Host "Deleted $itemCount item(s)" -ForegroundColor Green
+    }
+}
+
 # Export functions
-Export-ModuleMember -Function Get-TempFileInfo, Clear-TempFiles, Get-DiskUsage
+Export-ModuleMember -Function Get-TempFileInfo, Clear-TempFiles, Get-DiskUsage, Get-RecycleBinInfo, Clear-RecycleBin
